@@ -25,5 +25,6 @@ dist-ssr
 
 # Testes
 dist-e2e
+dist-e2e-supabase
 test-results
 playwright-report

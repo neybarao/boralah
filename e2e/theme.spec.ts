@@ -41,6 +41,8 @@ test('troca manual fica salva e volta ao automático', async ({ page }) => {
 test('acompanha a troca do sistema quando está no automático', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('./')
+  // Espera o app montar: antes disso ninguém está ouvindo a troca do sistema
+  await expect(page.getByRole('button', { name: 'Usar tema escuro' })).toBeVisible()
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
