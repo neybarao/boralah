@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { formatDay, isOpenNow, openStatus } from '../src/lib/hours'
 import type { OpeningHours, Place, Visit } from '../src/lib/types'
-import { applyFilters, DEFAULT_FILTERS, formatDate, formatRating, timeAgo, withStats } from '../src/lib/utils'
+import { applyFilters, DEFAULT_FILTERS, formatDate, formatRating, parseMoney, timeAgo, withStats } from '../src/lib/utils'
 
 // Novembro de 2026 começa num domingo, então o dia do mês - 1 é o dia da semana
 const at = (weekday: number, h: number, m = 0) => new Date(2026, 10, 1 + weekday, h, m)
@@ -122,6 +122,21 @@ test.describe('filtros', () => {
     expect(names({ query: 'regional' })).toEqual(['Sobá do Zé'])
     expect(names({ query: 'nada disso' })).toEqual([])
   })
+})
+
+test('valor gasto digitado de vários jeitos', () => {
+  const cases: [string, number | null][] = [
+    ['80', 80],
+    ['R$ 80,50', 80.5],
+    ['80.50', 80.5],
+    ['1.234', 1234],
+    ['1.234,56', 1234.56],
+    ['R$ 12.345.678,9', 12345678.9],
+    ['', null],
+    ['oitenta', null],
+    ['1,234.56', null],
+  ]
+  for (const [text, value] of cases) expect(parseMoney(text), text).toBe(value)
 })
 
 test('datas e notas em português', () => {

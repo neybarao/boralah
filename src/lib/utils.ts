@@ -11,6 +11,17 @@ export const money = (n: PriceLevel) => '$'.repeat(n)
 
 export const formatRating = (n: number) => n.toFixed(1).replace('.', ',')
 
+/**
+ * Valor digitado em reais: "1.234,56", "R$ 80,50", "80.50" ou "1.234" (mil).
+ * null quando não dá para entender o número.
+ */
+export function parseMoney(text: string): number | null {
+  const s = text.replace(/[^\d,.]/g, '')
+  if (/^\d+\.\d{1,2}$/.test(s)) return Number(s)
+  if (!/^(\d{1,3}(\.\d{3})+|\d+)(,\d{0,2})?$/.test(s)) return null
+  return Number(s.replaceAll('.', '').replace(',', '.'))
+}
+
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 export function formatDate(iso: string) {
