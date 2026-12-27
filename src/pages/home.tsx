@@ -1,17 +1,19 @@
-import { Clock, Dices, LogIn, Moon, Plus, Search, Star, Sun } from 'lucide-react'
+import { Clock, Dices, LogIn, Moon, Plus, Search, Star, Sun, Utensils } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type React from 'react'
 import { Link } from 'react-router'
 import { BottomNav, Screen } from '@/components/layout'
 import { PullToRefresh } from '@/components/pull-to-refresh'
 import { BUILD_TIME, checkForUpdate } from '@/lib/sw-update'
+import { Dish, dishField } from '@/components/dish'
 import { AnimatedNumber } from '@/components/animated-number'
 import { ScreenDiag } from '@/components/screen-diag'
-import { PlaceRow } from '@/components/place-row'
+import { PlaceCard } from '@/components/place-row'
 import { PlaceThumb } from '@/components/place-thumb'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { isDemo } from '@/lib/supabase'
+import { morphPending, playMorph, rememberMorph } from '@/lib/morph'
 import { Flip, gsap, reducedMotion } from '@/lib/motion'
 import { useStore } from '@/lib/store'
 import { useTheme } from '@/lib/theme'
@@ -19,6 +21,40 @@ import { CATEGORIES } from '@/lib/types'
 import { applyFilters, cn, daysSince, DEFAULT_FILTERS, timeAgo } from '@/lib/utils'
 
 const STALE_DAYS = 45
+
+/** Categoria como prato: o escolhido ganha a cor de fundo e dá uma giradinha */
+function CategoryTile({ category, active, onClick }: { category: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className="group flex w-19 shrink-0 cursor-pointer flex-col items-center gap-1.5 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span
+        className={cn(
+          'flex size-19 items-center justify-center rounded-3xl transition-[background-color,box-shadow] duration-300 ease-out',
+          active && 'shadow-[inset_0_0_0_3px_var(--foreground)]',
+        )}
+        style={{ background: category === 'Todos' ? 'var(--primary)' : dishField(category) }}
+      >
+        <span
+          className={cn(
+            'flex transition-transform duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)]',
+            active ? 'scale-108 rotate-[24deg]' : 'group-active:rotate-[12deg]',
+          )}
+        >
+          {category === 'Todos' ? (
+            <Utensils size={30} strokeWidth={2.2} aria-hidden="true" className="-rotate-[24deg] text-primary-foreground" />
+          ) : (
+            <Dish category={category} className="size-15" />
+          )}
+        </span>
+      </span>
+      <span className={cn('text-[13px]', active ? 'font-extrabold' : 'font-semibold text-muted-foreground')}>{category}</span>
+    </button>
+  )
+}
 
 export default function Home() {
   const { places, loading, error, isAdmin, filters, setFilters, refresh } = useStore()
@@ -33,6 +69,18 @@ export default function Home() {
   )
   const listRef = useRef<HTMLDivElement>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
+
+  // Voltando da tela do lugar: a capa encolhe até o cartão de onde saiu
+  useLayoutEffect(() => {
+    // Um quadro depois, quando a rolagem da lista já voltou para o lugar
+    const frame = requestAnimationFrame(() => {
+      const id = morphPending()
+      if (id) playMorph(id, document.querySelector<HTMLElement>(`[data-thumb="${CSS.escape(id)}"] > *`))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const searching = filters.query.trim() !== ''
 
   // Antes de trocar o filtro, guarda onde cada lugar estava
   const set = (patch: Partial<typeof filters>) => {
@@ -59,7 +107,7 @@ export default function Home() {
       <PullToRefresh onRefresh={() => Promise.all([refresh(), checkForUpdate({ wait: true })])} />
       {isDemo && (
         <p className="bg-notice px-5 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 text-center text-xs font-semibold text-notice-foreground">
-          Modo demonstração: dados fictícios salvos só neste aparelho
+          Modo demonstração: dados fictícios
         </p>
       )}
 
@@ -67,11 +115,13 @@ export default function Home() {
         className={cn('flex items-center justify-between gap-3 px-5 pb-2', isDemo ? 'pt-5' : 'pt-[calc(1.25rem+env(safe-area-inset-top))]')}
       >
         <div className="flex flex-col gap-0.5">
-          <span className="text-xs font-semibold text-muted-foreground">BoraLah</span>
-          <h1 className="text-[22px] font-extrabold tracking-tight">Onde comer hoje?</h1>
-          <span className="text-[13px] font-medium text-muted-foreground">Só lugares com espaço kids</span>
+          <span className="text-[15px] font-extrabold tracking-tight text-primary">BoraLah</span>
+          <h1 className="text-[34px] leading-[1.02] font-extrabold tracking-[-0.035em]">
+            Onde comer <span className="inline-block">hoje?</span>
+          </h1>
+          <span className="pt-1 text-sm font-medium text-muted-foreground">Só lugares com espaço kids</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-start">
           <Button
             variant="muted"
             size="icon"
@@ -102,7 +152,7 @@ export default function Home() {
       </header>
 
       <div className="px-5 pt-2 pb-1">
-        <label className="flex h-12 items-center gap-2.5 rounded-full bg-muted px-4.5">
+        <label className="flex h-13 items-center gap-2.5 rounded-full border-[1.5px] border-transparent bg-muted px-4.5 transition-colors duration-200 focus-within:border-foreground">
           <Search size={20} aria-hidden="true" />
           <span className="sr-only">Buscar</span>
           <input
@@ -115,15 +165,80 @@ export default function Home() {
         </label>
       </div>
 
-      <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pt-4 pb-1">
+      {/* Buscando, o convite e a lembrança saem da frente e o resultado sobe */}
+      <div className="collapsible" data-closed={searching} aria-hidden={searching} inert={searching}>
+        <div className="min-h-0 overflow-hidden">
+          <div className="px-5 pt-3">
+            <div className="relative overflow-hidden rounded-[28px] bg-primary text-primary-foreground">
+              <span aria-hidden="true" className="absolute -right-16 -bottom-24 size-72 rounded-full bg-white/10" />
+              <Dish category="Pizza" className="animate-bob absolute -right-9 -bottom-8 size-43" />
+              <Dish category="Regional" className="animate-sway absolute -top-9 -right-5 size-29 [animation-delay:-3s]" />
+              <Dish category="Japonesa" className="animate-bob absolute right-26 -bottom-13 size-25 [animation-delay:-4.5s]" />
+              <div className="relative flex min-h-54 flex-col items-start justify-between gap-5 p-5.5">
+                <div className="flex w-[68%] flex-col gap-2">
+                  <span className="text-[26px] leading-[1.05] font-extrabold tracking-[-0.03em]">
+                    Sem ideia? <span className="block">A gente escolhe.</span>
+                  </span>
+                  <span className="text-sm leading-snug font-medium text-primary-soft-foreground">
+                    {list.length === 1 ? 'Só' : 'São'}{' '}
+                    <AnimatedNumber value={list.length} className="font-extrabold text-primary-foreground" />{' '}
+                    {list.length === 1 ? 'lugar' : 'lugares'} no sorteio.
+                  </span>
+                </div>
+                <Button asChild variant="inverse" className="group h-12 shadow-[0_8px_20px_-8px_rgb(60_10_0/0.6)]">
+                  <Link to="/sortear">
+                    <Dices
+                      size={19}
+                      aria-hidden="true"
+                      className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[200deg] group-active:rotate-[200deg]"
+                    />{' '}
+                    Decide pra mim
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {stale.length > 0 && (
+            <section className="pt-7">
+              <h2 className="px-5 text-xl font-extrabold tracking-tight">Faz tempo que não vamos</h2>
+              <div className="no-scrollbar flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pt-3 pb-1">
+                {stale.map((p, i) => (
+                  <Link
+                    key={p.id}
+                    to={`/lugar/${p.id}`}
+                    onClick={(e) => rememberMorph(p.id, e.currentTarget.firstElementChild as HTMLElement)}
+                    style={{ '--i': i } as React.CSSProperties}
+                    className="group animate-rise stagger relative flex w-56 shrink-0 snap-start flex-col gap-2 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <PlaceThumb place={p} className="h-34 w-56 rounded-2xl" />
+                    <span className="truncate px-0.5 text-[15px] leading-tight font-bold">{p.name}</span>
+                    <span className="absolute top-2.5 left-2.5 rounded-full bg-background px-2.5 py-1.5 text-xs leading-none font-bold">
+                      {timeAgo(p.last_visit!)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-5 pt-6 pb-1">
         {['Todos', ...CATEGORIES].map((c) => (
-          <Chip key={c} tone="primary" active={filters.category === c} onClick={() => set({ category: c })}>
-            {c}
-          </Chip>
+          <CategoryTile key={c} category={c} active={filters.category === c} onClick={() => set({ category: c })} />
         ))}
       </div>
 
-      <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pt-2 pb-1">
+      <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pt-3 pb-1">
+        {/* Com o convite recolhido, o sorteio continua a um toque */}
+        {searching && (
+          <Button asChild className="animate-pop shrink-0 px-4 text-sm">
+            <Link to="/sortear">
+              <Dices size={17} aria-hidden="true" /> Decide pra mim
+            </Link>
+          </Button>
+        )}
         <Chip active={filters.open} onClick={() => set({ open: !filters.open })}>
           <Clock size={16} aria-hidden="true" /> Aberto agora
         </Chip>
@@ -135,69 +250,21 @@ export default function Home() {
         </Chip>
       </div>
 
-      <div className="px-5 pt-4 pb-2">
-        <div className="flex flex-col gap-3.5 rounded-xl bg-primary p-5 text-primary-foreground">
-          <div className="flex flex-col gap-1">
-            <span className="text-xl leading-tight font-extrabold">Sem ideia? A gente escolhe.</span>
-            <span className="text-sm leading-snug font-medium text-primary-soft-foreground">
-              Sorteia entre {list.length === 1 ? 'o' : 'os'}{' '}
-              <AnimatedNumber value={list.length} className="font-extrabold text-primary-foreground" />{' '}
-              {list.length === 1 ? 'lugar' : 'lugares'} que passam nos seus filtros.
-            </span>
-          </div>
-          <Button asChild variant="inverse" className="group self-start">
-            <Link to="/sortear">
-              <Dices
-                size={18}
-                aria-hidden="true"
-                className="transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[200deg] group-active:rotate-[200deg]"
-              />{' '}
-              Decide pra mim
-            </Link>
-          </Button>
-        </div>
-      </div>
-
-      {stale.length > 0 && (
-        <section className="pt-5">
-          <h2 className="px-5 text-lg font-extrabold tracking-tight">Faz tempo que não vamos</h2>
-          <div className="no-scrollbar flex gap-3 overflow-x-auto px-5 pt-3 pb-1">
-            {stale.map((p, i) => (
-              <Link
-                key={p.id}
-                to={`/lugar/${p.id}`}
-                style={{ '--i': i } as React.CSSProperties}
-                className="group animate-rise stagger flex w-33 shrink-0 flex-col gap-2"
-              >
-                <PlaceThumb
-                  place={p}
-                  className="h-24 w-33 rounded-lg transition-transform duration-200 ease-out group-active:scale-95"
-                />
-                <span className="text-sm leading-tight font-bold">{p.name}</span>
-                <span className="text-xs font-medium text-muted-foreground">Última vez {timeAgo(p.last_visit!)}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section className="px-5 pt-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-extrabold tracking-tight">Todos os lugares</h2>
+          <h2 className="text-xl font-extrabold tracking-tight">Todos os lugares</h2>
           <span className="text-[13px] font-semibold text-muted-foreground">
             {list.length === 1 ? '1 lugar' : `${list.length} lugares`}
           </span>
         </div>
 
         {loading && (
-          <div aria-label="Carregando" className="mt-2 flex flex-col">
+          <div aria-label="Carregando" className="mt-4 grid grid-cols-2 gap-x-3.5 gap-y-6">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex gap-3.5 border-b border-line py-3">
-                <div className="animate-shimmer size-21 rounded-lg bg-muted" />
-                <div className="flex flex-1 flex-col justify-center gap-2">
-                  <div className="animate-shimmer h-4 w-2/3 rounded bg-muted" />
-                  <div className="animate-shimmer h-3 w-1/2 rounded bg-muted" />
-                </div>
+              <div key={i} className="flex flex-col gap-2.5">
+                <div className="animate-shimmer aspect-[1/1.05] rounded-2xl bg-muted" style={{ animationDelay: `${i * 120}ms` }} />
+                <div className="animate-shimmer h-4 w-4/5 rounded-full bg-muted" />
+                <div className="animate-shimmer h-3 w-1/2 rounded-full bg-muted" />
               </div>
             ))}
           </div>
@@ -209,19 +276,20 @@ export default function Home() {
         )}
 
         {!loading && !error && list.length === 0 && (
-          <div className="animate-rise mt-4 flex flex-col items-start gap-1.5 rounded-lg bg-muted p-6">
-            <span className="text-[15px] font-bold">Nenhum lugar com esses filtros</span>
+          <div className="animate-rise flex flex-col items-center gap-1.5 px-4 py-8 text-center">
+            <Dish category="Vazio" className="animate-sway mb-3 size-36" />
+            <span className="text-lg font-extrabold tracking-tight">Nenhum lugar com esses filtros</span>
             <span className="text-sm leading-snug text-muted-foreground">Tente tirar um filtro ou cadastre um lugar novo.</span>
-            <Button variant="outline" className="mt-2" onClick={() => setFilters(DEFAULT_FILTERS)}>
+            <Button variant="outline" className="mt-3" onClick={() => setFilters(DEFAULT_FILTERS)}>
               Limpar filtros
             </Button>
           </div>
         )}
 
-        <div ref={listRef} className="mt-2 flex flex-col">
+        <div ref={listRef} className="mt-4 grid grid-cols-2 gap-x-3.5 gap-y-6">
           {list.map((p, i) => (
             <div key={p.id} data-flip-id={p.id}>
-              <PlaceRow place={p} index={i} />
+              <PlaceCard place={p} index={i} />
             </div>
           ))}
         </div>

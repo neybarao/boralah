@@ -2,8 +2,9 @@ import { Bookmark, ChevronLeft, Dices, House, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation, useNavigate, useNavigationType } from 'react-router'
+import { morphPending } from '@/lib/morph'
 import { Flip, gsap, reducedMotion } from '@/lib/motion'
-import { scroller } from '@/lib/scroller'
+import { scrollEvents, scroller } from '@/lib/scroller'
 import { cn } from '@/lib/utils'
 
 type NavState = { tab?: boolean; back?: boolean; toast?: string } | null
@@ -19,11 +20,14 @@ type NavState = { tab?: boolean; back?: boolean; toast?: string } | null
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
   const navType = useNavigationType()
   const state = useLocation().state as NavState
-  const anim = state?.tab
-    ? 'animate-page-fade'
-    : navType === 'POP' || state?.back
-      ? 'animate-page-back'
-      : 'animate-page-forward'
+  // Decidida uma vez, na entrada: a tela não pode reanimar quando algo muda depois
+  const [anim] = useState(() =>
+    state?.tab || morphPending()
+      ? 'animate-page-fade'
+      : navType === 'POP' || state?.back
+        ? 'animate-page-back'
+        : 'animate-page-forward',
+  )
   return (
     <div className={cn('mx-auto min-h-dvh w-full max-w-md bg-background', anim, className)}>{children}</div>
   )
@@ -43,9 +47,12 @@ export function ScrollManager() {
     const box = scroller()
     const back = navType === 'POP' || state?.back
     box.scrollTop = back ? (positions.get(pathname) ?? 0) : 0
-    return () => {
-      positions.set(pathname, box.scrollTop)
-    }
+    // Guarda enquanto rola: na saída a tela nova já entrou e, se for mais curta,
+    // o navegador já teria encolhido a posição
+    const save = () => positions.set(pathname, box.scrollTop)
+    const target = scrollEvents()
+    target.addEventListener('scroll', save, { passive: true })
+    return () => target.removeEventListener('scroll', save)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
   return null
@@ -84,15 +91,29 @@ export function Toast() {
   )
 }
 
-export function BackButton({ to, close = false, label }: { to?: string; close?: boolean; label?: string }) {
+export function BackButton({
+  to,
+  close = false,
+  label,
+  onClick,
+  className,
+}: {
+  to?: string
+  close?: boolean
+  label?: string
+  onClick?: () => void
+  className?: string
+}) {
   const navigate = useNavigate()
   const Icon = close ? X : ChevronLeft
-  const cls =
-    'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  const cls = cn(
+    'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    className,
+  )
   const aria = label ?? (close ? 'Fechar' : 'Voltar')
   if (to)
     return (
-      <Link to={to} state={{ back: true }} aria-label={aria} className={cls}>
+      <Link to={to} state={{ back: true }} aria-label={aria} className={cls} onClick={onClick}>
         <Icon size={20} strokeWidth={2.2} />
       </Link>
     )
@@ -103,14 +124,15 @@ export function BackButton({ to, close = false, label }: { to?: string; close?: 
   )
 }
 
-export function TopBar({ title, subtitle, back }: { title: string; subtitle?: string; back: ReactNode }) {
+export function TopBar({ title, subtitle, back, end }: { title: string; subtitle?: string; back: ReactNode; end?: ReactNode }) {
   return (
     <header className="flex items-center gap-3 px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-2">
       {back}
-      <div className="flex min-w-0 flex-col">
-        <h1 className="truncate text-lg font-extrabold">{title}</h1>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h1 className="truncate text-xl font-extrabold tracking-tight">{title}</h1>
         {subtitle && <span className="truncate text-[13px] font-semibold text-muted-foreground">{subtitle}</span>}
       </div>
+      {end}
     </header>
   )
 }
@@ -119,7 +141,7 @@ export function TopBar({ title, subtitle, back }: { title: string; subtitle?: st
 export function StickyAction({ children }: { children: ReactNode }) {
   return (
     <Fixed>
-      <div className="pb-safe animate-rise fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md border-t border-line bg-background px-5 pt-3.5 [animation-delay:120ms]">
+      <div className="pb-safe animate-rise fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-md bg-gradient-to-t from-background from-65% to-transparent px-5 pt-8 [animation-delay:120ms]">
         {children}
       </div>
     </Fixed>

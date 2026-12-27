@@ -1,6 +1,7 @@
-import { Camera, Trash2, X } from 'lucide-react'
+import { Blocks, Camera, Castle, Check, LibraryBig, Shapes, Trash2, Trees, Waves, X, type LucideIcon } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { DishCover } from '@/components/dish'
 import { HoursEditor, DEFAULT_WEEK } from '@/components/hours-editor'
 import { BackButton, Screen, StickyAction, TopBar } from '@/components/layout'
 import { Button } from '@/components/ui/button'
@@ -22,8 +23,17 @@ import {
   type PriceLevel,
   type YesNoUnknown,
 } from '@/lib/types'
-import { shrinkImage } from '@/lib/utils'
+import { cn, shrinkImage } from '@/lib/utils'
 import NotFound from './not-found'
+
+const KIDS_ICONS: Record<string, LucideIcon> = {
+  Parquinho: Trees,
+  Brinquedoteca: LibraryBig,
+  'Cantinho kids': Shapes,
+  'Pula-pula': Castle,
+  'Piscina de bolinhas': Waves,
+}
+const SIZE_ICON_PX = { pequeno: 18, medio: 26, grande: 34 }
 
 const EMPTY: PlaceInput = {
   name: '',
@@ -128,22 +138,35 @@ export default function PlaceForm() {
       <TopBar title={existing ? 'Editar lugar' : 'Novo lugar'} back={<BackButton close />} />
 
       <form id="place" onSubmit={submit} className="flex flex-col gap-5.5 px-5 pt-4">
-        <div className="no-scrollbar flex gap-2.5 overflow-x-auto">
+        {/* Sem foto, a capa mostra o prato da categoria: é assim que o lugar vai aparecer na lista */}
+        <div className="collapsible -mb-3" data-closed={form.photos.length > 0} aria-hidden="true">
+          <div className="min-h-0 overflow-hidden rounded-[28px]">
+            <div key={form.category} className="animate-page-fade">
+              <DishCover category={form.category} seed={3} className="h-46 w-full" />
+            </div>
+          </div>
+        </div>
+        <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5 pt-1.5">
           {form.photos.map((src) => (
-            <div key={src} className="animate-pop relative size-24 shrink-0">
-              <img src={src} alt="" className="size-24 rounded-xl object-cover" />
+            <div key={src} className="animate-pop relative size-32 shrink-0">
+              <img src={src} alt="" className="size-32 rounded-2xl object-cover" />
               <button
                 type="button"
                 aria-label="Remover foto"
                 onClick={() => set('photos', form.photos.filter((p) => p !== src))}
-                className="absolute -top-1 -right-1 flex size-7 cursor-pointer items-center justify-center rounded-full bg-foreground text-background"
+                className="absolute -top-1.5 -right-1.5 flex size-8 cursor-pointer items-center justify-center rounded-full bg-foreground text-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X size={14} />
+                <X size={16} />
               </button>
             </div>
           ))}
-          <label className="flex size-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-control-off bg-dashed-surface text-xs font-bold text-text-soft">
-            <Camera size={24} strokeWidth={1.8} aria-hidden="true" />
+          <label
+            className={cn(
+              'flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-muted text-sm font-bold focus-within:ring-2 focus-within:ring-ring',
+              form.photos.length ? 'size-32 flex-col text-xs' : 'h-13 w-full',
+            )}
+          >
+            <Camera size={22} strokeWidth={2} aria-hidden="true" className={cn(uploading && 'animate-shimmer')} />
             {uploading ? 'Enviando…' : 'Adicionar fotos'}
             <input
               ref={fileRef}
@@ -175,7 +198,7 @@ export default function PlaceForm() {
           <legend className="mb-2.5 text-sm font-bold">Faixa de preço</legend>
           <div className="grid grid-cols-3 gap-2">
             {([1, 2, 3] as PriceLevel[]).map((n) => (
-              <Chip key={n} active={form.price_level === n} onClick={() => set('price_level', n)} className="justify-center">
+              <Chip key={n} active={form.price_level === n} onClick={() => set('price_level', n)} className="h-12 justify-center">
                 {'$'.repeat(n)}
               </Chip>
             ))}
@@ -192,10 +215,10 @@ export default function PlaceForm() {
           />
         </Label>
 
-        <section id="kids" className="flex flex-col gap-4.5 rounded-xl bg-kids-surface p-4">
+        <section id="kids" className="flex flex-col gap-5 rounded-[28px] bg-kids-soft p-5">
           <div className="flex flex-col gap-0.5">
-            <h2 className="text-[15px] font-extrabold text-kids">Espaço kids</h2>
-            <span className="text-xs font-medium text-kids-label">O que as famílias precisam saber antes de sair de casa</span>
+            <h2 className="text-xl font-extrabold tracking-tight text-kids">Espaço kids</h2>
+            <span className="text-[13px] font-medium text-kids-label">O que as famílias precisam saber antes de sair de casa</span>
           </div>
 
           <fieldset>
@@ -203,12 +226,19 @@ export default function PlaceForm() {
             <div className="flex flex-wrap gap-2">
               {KIDS_TYPES.map((k) => {
                 const on = form.kids_types.includes(k)
+                const Icon = KIDS_ICONS[k] ?? Blocks
                 return (
                   <Chip
                     key={k}
                     active={on}
+                    tone="kids"
                     onClick={() => set('kids_types', on ? form.kids_types.filter((x) => x !== k) : [...form.kids_types, k])}
                   >
+                    {on ? (
+                      <Check key="on" size={17} strokeWidth={3} aria-hidden="true" className="animate-pop" />
+                    ) : (
+                      <Icon key="off" size={17} aria-hidden="true" />
+                    )}
                     {k}
                   </Chip>
                 )
@@ -224,8 +254,15 @@ export default function PlaceForm() {
                   key={s.value}
                   active={form.kids_size === s.value}
                   onClick={() => set('kids_size', s.value)}
-                  className="justify-center"
+                  tone="kids"
+                  className="h-24 flex-col justify-end gap-2 rounded-2xl pb-3"
                 >
+                  <Blocks
+                    key={form.kids_size === s.value ? 'on' : 'off'}
+                    size={SIZE_ICON_PX[s.value]}
+                    aria-hidden="true"
+                    className={cn(form.kids_size === s.value && 'animate-wiggle')}
+                  />
                   {s.label}
                 </Chip>
               ))}
@@ -241,7 +278,7 @@ export default function PlaceForm() {
               placeholder="Ex.: 1 a 5 anos"
               value={form.kids_age ?? ''}
               onChange={(e) => set('kids_age', text(e.target.value))}
-              className="h-11 border-kids-border"
+              className="h-12 border-transparent"
             />
           </Label>
 
@@ -250,7 +287,7 @@ export default function PlaceForm() {
             <NativeSelect
               value={form.kids_monitor}
               onChange={(e) => set('kids_monitor', e.target.value as KidsMonitor)}
-              className="h-11 border-kids-border"
+              className="h-12 border-transparent"
             >
               {(Object.keys(KIDS_MONITOR) as KidsMonitor[]).map((k) => (
                 <option key={k} value={k}>
@@ -272,7 +309,7 @@ export default function PlaceForm() {
                 <NativeSelect
                   value={form[key]}
                   onChange={(e) => set(key, e.target.value as YesNoUnknown)}
-                  className="h-11 border-kids-border"
+                  className="h-12 border-transparent"
                 >
                   <option value="sim">Sim</option>
                   <option value="nao">Não</option>
@@ -308,7 +345,7 @@ export default function PlaceForm() {
         </Label>
 
         {error && (
-          <p role="alert" className="text-sm font-semibold text-primary">
+          <p role="alert" className="animate-rise rounded-lg bg-primary/10 p-3.5 text-sm font-semibold text-primary">
             {error}
           </p>
         )}

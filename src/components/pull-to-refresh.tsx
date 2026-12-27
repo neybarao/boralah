@@ -71,22 +71,24 @@ export function PullToRefresh({ onRefresh }: { onRefresh: () => Promise<unknown>
     }
   }, [])
 
-  if (!pull && !refreshing) return null
-  const offset = refreshing ? THRESHOLD * 0.6 : pull * 0.6
+  // Fica sempre montado: ao soltar, a bolinha volta com mola em vez de sumir
+  const idle = !pull && !refreshing
+  const offset = refreshing ? THRESHOLD * 0.6 : idle ? -48 : pull * 0.6
   const ready = pull >= THRESHOLD
 
   return createPortal(
     <div
       role={refreshing ? 'status' : undefined}
       aria-label={refreshing ? 'Atualizando' : undefined}
+      aria-hidden={idle}
       className="pointer-events-none fixed inset-x-0 top-0 z-30 flex justify-center pt-[env(safe-area-inset-top)]"
     >
       <div
         className="flex size-10 items-center justify-center rounded-full bg-background text-foreground shadow-[0_6px_20px_-6px_var(--shadow-color)]"
         style={{
-          transform: `translateY(${offset}px)`,
+          transform: `translateY(${offset}px) scale(${refreshing || ready ? 1 : 0.7 + (pull / THRESHOLD) * 0.3})`,
           opacity: refreshing ? 1 : Math.min(1, pull / THRESHOLD),
-          transition: pull ? 'none' : 'transform 200ms ease',
+          transition: pull ? 'none' : 'transform 420ms var(--ease-spring), opacity 260ms ease',
         }}
       >
         <RefreshCw
