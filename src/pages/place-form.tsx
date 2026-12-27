@@ -20,6 +20,7 @@ import {
   KIDS_TYPES,
   type KidsMonitor,
   type PlaceInput,
+  type PlaceWithStats,
   type PriceLevel,
   type YesNoUnknown,
 } from '@/lib/types'
@@ -54,11 +55,18 @@ const EMPTY: PlaceInput = {
   notes: null,
 }
 
+/** Espera o lugar carregar: o formulário copia os dados dele só uma vez, ao montar */
 export default function PlaceForm() {
   const { id } = useParams()
-  const { getPlace, refresh, isAdmin } = useStore()
-  const navigate = useNavigate()
+  const { getPlace } = useStore()
   const existing = getPlace(id)
+  if (id && !existing) return <NotFound />
+  return <Form key={id ?? 'novo'} existing={existing} />
+}
+
+function Form({ existing }: { existing: PlaceWithStats | undefined }) {
+  const { refresh, isAdmin } = useStore()
+  const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [form, setForm] = useState<PlaceInput>(() => {
@@ -77,7 +85,6 @@ export default function PlaceForm() {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (id && !existing) return <NotFound />
   if (!isAdmin) return <NotFound message="Só quem administra o app pode cadastrar lugares." />
 
   const set = <K extends keyof PlaceInput>(key: K, value: PlaceInput[K]) => setForm((f) => ({ ...f, [key]: value }))

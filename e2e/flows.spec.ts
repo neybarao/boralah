@@ -167,15 +167,16 @@ test.describe('Visitas', () => {
     await expect(page.getByText('Nunca fomos')).toBeVisible()
   })
 
-  // Falha conhecida: o ponto de milhar faz o valor se perder em silêncio. Quando
-  // for corrigido, este teste avisa: basta trocar test.fail por test.
-  test.fail('valor com ponto de milhar é guardado', async ({ page }) => {
+  test('valor com ponto de milhar é guardado; valor que não dá para entender avisa', async ({ page }) => {
     await page.goto('./#/lugar/demo-nonna/visita')
     await page.getByRole('button', { name: '5 estrelas' }).click()
+    await page.getByLabel('Quanto gastamos').fill('uns oitenta')
+    await page.getByRole('button', { name: 'Salvar visita' }).click()
+    await expect(page.getByRole('alert')).toContainText('Confira o valor gasto')
     await page.getByLabel('Quanto gastamos').fill('1.234,56')
     await page.getByRole('button', { name: 'Salvar visita' }).click()
     await expect(page.getByRole('status')).toHaveText('Visita salva')
-    await expect(page.getByRole('article')).toContainText('R$ 1234,56', { timeout: 2_000 })
+    await expect(page.getByRole('article')).toContainText('R$ 1234,56')
   })
 })
 
@@ -206,12 +207,10 @@ test.describe('Cadastro e edição', () => {
     await expect(title(page, 'Sobá Novo')).toBeVisible()
   })
 
-  // Falha conhecida: abrir ou recarregar a tela de edição mostra o formulário vazio, e
-  // salvar assim apagaria os dados do lugar. Ao corrigir, trocar test.fail por test.
-  test.fail('recarregar a tela de edição mantém os dados do lugar', async ({ page }) => {
+  test('recarregar a tela de edição mantém os dados do lugar', async ({ page }) => {
     await page.goto('./#/lugar/demo-soba/editar')
     await expect(title(page, 'Editar lugar')).toBeVisible()
-    await expect(page.getByLabel('Nome')).toHaveValue('Sobá do Jardim', { timeout: 2_000 })
+    await expect(page.getByLabel('Nome')).toHaveValue('Sobá do Jardim')
   })
 
   test('fechar a edição descarta as mudanças', async ({ page }) => {

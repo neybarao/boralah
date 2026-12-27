@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { backend } from '@/lib/data'
 import { useStore } from '@/lib/store'
 import type { BabyLiked, WouldReturn } from '@/lib/types'
-import { cn, todayIso } from '@/lib/utils'
+import { cn, parseMoney, todayIso } from '@/lib/utils'
 import NotFound from './not-found'
 
 const BABY: [BabyLiked, string][] = [['amou', 'Amou'], ['mais_ou_menos', 'Mais ou menos'], ['nao_curtiu', 'Não curtiu']]
@@ -41,17 +41,18 @@ export default function VisitForm() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!rating) return setError('Dê uma nota de 1 a 5.')
+    const value = parseMoney(spent)
+    if (spent.trim() && value === null) return setError('Confira o valor gasto. Ex.: 80,50')
     setSaving(true)
     setError(null)
     try {
-      const value = spent.trim() ? Number(spent.replace(/[^\d,.]/g, '').replace(',', '.')) : null
       await backend.addVisit({
         place_id: place!.id,
         visited_on: date,
         rating,
         baby_liked: baby,
         would_return: again,
-        spent: value != null && Number.isFinite(value) ? value : null,
+        spent: value,
         notes: notes.trim() || null,
       })
       await refresh()
