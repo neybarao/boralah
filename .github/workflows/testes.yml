@@ -1,0 +1,33 @@
+name: Testes
+
+# Antes de publicar, os mesmos testes rodam de novo em deploy.yml
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Confere os tipos; os testes montam o app por conta própria
+      - run: npx tsc -b
+      # Usa o Google Chrome que já vem no runner do GitHub
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-testes
+          path: test-results
+          retention-days: 7
