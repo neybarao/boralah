@@ -13,6 +13,24 @@ npm run dev
 
 Sem configurar nada, o app abre em **modo demonstração**: usa dados fictícios salvos só no navegador e qualquer pessoa pode editar. Serve para testar a interface antes de ligar o banco.
 
+## Testes
+
+```bash
+npm test                              # tudo
+npx playwright test flows             # só um arquivo
+npx playwright test --project regras  # só as regras
+```
+
+Usam o Google Chrome instalado no computador e nunca tocam no banco real. São três grupos:
+
+- **regras** (`e2e/rules.spec.ts`): horários, filtros, médias e datas, sem abrir navegador.
+- **celular** (`flows`, `app`, `theme`, `update`, `viewport`): as telas no modo demonstração.
+- **supabase** (`e2e/supabase.spec.ts`): login, permissões e gravação, com um servidor simulado (`e2e/fake-supabase.ts`). As regras de segurança do banco (`schema.sql`) não são testadas.
+
+Rodam em cada pull request e de novo antes de publicar; se algum falhar, nada vai ao ar. Os testes procuram textos e rótulos, não classes ou cores, para o visual poder mudar. As exceções são `viewport.spec.ts`, `theme.spec.ts` e o teste da foto no topo em `app.spec.ts`, que protegem ajustes visuais feitos de propósito.
+
+`test.fail` marca uma falha conhecida do app: quando ela for corrigida, o teste avisa para trocar por `test`.
+
 ## Ligar o Supabase
 
 Os nomes dos menus do painel do Supabase podem ter mudado; se algo não bater, confira a documentação deles.
@@ -47,5 +65,6 @@ src/
   lib/utils.ts      filtros, datas, redução de fotos antes do envio
   components/ui/    componentes no padrão shadcn/ui
   pages/            telas: início, sorteio, lugar, visita, cadastro, login
+e2e/               testes de regressão
 supabase/schema.sql banco, regras de segurança e bucket de fotos
 ```
