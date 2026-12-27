@@ -1,7 +1,9 @@
 import { Star } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { BabyFace } from '@/components/faces'
 import { BackButton, Screen, StickyAction, TopBar } from '@/components/layout'
+import { PlaceThumb } from '@/components/place-thumb'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -14,6 +16,9 @@ import { cn, todayIso } from '@/lib/utils'
 import NotFound from './not-found'
 
 const BABY: [BabyLiked, string][] = [['amou', 'Amou'], ['mais_ou_menos', 'Mais ou menos'], ['nao_curtiu', 'Não curtiu']]
+/** O que cada nota quer dizer, mostrado embaixo das estrelas */
+const RATING_WORDS = ['Toque para dar a nota', 'Não valeu', 'Deu pro gasto', 'Legal', 'Muito bom', 'Virou favorito!']
+
 const AGAIN: [WouldReturn, string][] = [['sim', 'Sim'], ['talvez', 'Talvez'], ['nao', 'Não']]
 
 export default function VisitForm() {
@@ -59,56 +64,94 @@ export default function VisitForm() {
 
   return (
     <Screen className="pb-32">
-      <TopBar title="Registrar visita" subtitle={place.name} back={<BackButton close />} />
-      <form id="visit" onSubmit={submit} className="flex flex-col gap-6 px-5 pt-4">
+      <TopBar
+        title="Registrar visita"
+        subtitle={place.name}
+        back={<BackButton close />}
+        end={<PlaceThumb place={place} eager className="animate-pop size-13 rounded-2xl" />}
+      />
+      <form id="visit" onSubmit={submit} className="flex flex-col gap-7 px-5 pt-4">
         <Label>
           Quando fomos
           <Input type="date" required value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
         </Label>
 
         <fieldset className="flex flex-col">
-          <legend className="mb-2.5 text-sm font-bold">Nota geral</legend>
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map((n) => (
+          <legend className="sr-only">Nota geral</legend>
+          <div
+            className={cn(
+              'flex flex-col items-center gap-3 rounded-[28px] px-3 pt-5 pb-4 transition-colors duration-500',
+              rating ? 'bg-star text-star-ink' : 'bg-muted',
+            )}
+          >
+            <span
+              key={rating}
+              aria-live="polite"
+              className={cn('animate-rise text-xl font-extrabold tracking-tight', !rating && 'text-muted-foreground')}
+            >
+              {RATING_WORDS[rating]}
+            </span>
+            <div className="flex w-full justify-center">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={n === 1 ? '1 estrela' : `${n} estrelas`}
+                  aria-pressed={rating === n}
+                  onClick={() => setRating(n)}
+                  className="flex h-14 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Star
+                    key={n <= rating ? `on-${rating}` : 'off'}
+                    size={42}
+                    strokeWidth={1.8}
+                    style={{ animationDelay: `${(n - 1) * 45}ms` }}
+                    className={cn(
+                      n <= rating ? 'animate-pop fill-current' : rating ? 'opacity-40' : 'text-star-off',
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="mb-2.5 text-sm font-bold">O bebê curtiu o espaço kids?</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {BABY.map(([value, label]) => (
               <button
-                key={n}
+                key={value}
                 type="button"
-                aria-label={n === 1 ? '1 estrela' : `${n} estrelas`}
-                aria-pressed={rating === n}
-                onClick={() => setRating(n)}
-                className="flex size-13 cursor-pointer items-center justify-center rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-pressed={baby === value}
+                onClick={() => setBaby(baby === value ? null : value)}
+                className={cn(
+                  'flex cursor-pointer flex-col items-center gap-2 rounded-2xl px-1 pt-4 pb-3 text-[13px] transition-[background-color,color] duration-300 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  baby === value ? 'bg-foreground font-extrabold text-background' : 'bg-muted font-semibold',
+                )}
               >
-                <Star
-                  key={n <= rating ? `on-${rating}` : 'off'}
-                  size={28}
-                  strokeWidth={1.6}
-                  style={{ animationDelay: `${(n - 1) * 45}ms` }}
-                  className={cn(
-                    'transition-colors duration-200',
-                    n <= rating ? 'animate-pop fill-star text-star-text' : 'text-star-off',
-                  )}
+                {/* A carinha escolhida balança; as outras ficam mais apagadas */}
+                <BabyFace
+                  key={baby === value ? 'on' : 'off'}
+                  mood={value}
+                  className={cn('size-15 transition-opacity duration-300', baby === value && 'animate-wiggle', baby && baby !== value && 'opacity-45')}
                 />
+                {label}
               </button>
             ))}
           </div>
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2.5 text-sm font-bold">O bebê curtiu o espaço kids?</legend>
-          <div className="flex flex-wrap gap-2">
-            {BABY.map(([value, label]) => (
-              <Chip key={value} active={baby === value} onClick={() => setBaby(baby === value ? null : value)}>
-                {label}
-              </Chip>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset>
           <legend className="mb-2.5 text-sm font-bold">Voltaríamos?</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {AGAIN.map(([value, label]) => (
-              <Chip key={value} active={again === value} onClick={() => setAgain(again === value ? null : value)}>
+              <Chip
+                key={value}
+                active={again === value}
+                onClick={() => setAgain(again === value ? null : value)}
+                className="h-12 justify-center"
+              >
                 {label}
               </Chip>
             ))}
@@ -133,7 +176,7 @@ export default function VisitForm() {
         </Label>
 
         {error && (
-          <p role="alert" className="text-sm font-semibold text-primary">
+          <p role="alert" className="animate-rise rounded-lg bg-primary/10 p-3.5 text-sm font-semibold text-primary">
             {error}
           </p>
         )}

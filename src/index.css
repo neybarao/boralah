@@ -12,7 +12,6 @@
   --line: #efe9e3;
   --text-soft: #4a423c;
   --control-off: #b9afa7;
-  --dashed-surface: #faf8f6;
   --primary: #c8361f;
   --primary-foreground: #ffffff;
   --primary-soft-foreground: #fff1ec;
@@ -20,24 +19,25 @@
   --secondary-foreground: #ffffff;
   --kids: #1b6b43;
   --kids-soft: #e3f2e9;
-  --kids-surface: #f2f8f4;
   --kids-label: #4a6b57;
-  --kids-border: #c9ddd0;
   --notice: #fff4d6;
   --notice-foreground: #6b4e00;
-  --star: #e8a317;
+  --star: #ffb928;
+  --star-ink: #3d2600;
   --star-text: #b57d0a;
   --star-off: #8a817a;
   --shadow-color: rgb(31 26 23 / 0.25);
   --ring: #c8361f;
   --radius: 14px;
-  --tint-0: #f6e3c8;
-  --tint-1: #f3d6cf;
-  --tint-2: #e9dccf;
-  --tint-3: #f7e1c1;
-  --tint-4: #dce8e4;
-  --tint-5: #f4e8c4;
-  --tint-6: #e6ddee;
+  /* Fundo dos pratos ilustrados, um por categoria (src/components/dish.tsx) */
+  --dish-regional: #ff9a4d;
+  --dish-lanches: #ffc832;
+  --dish-pizza: #23857f;
+  --dish-japonesa: #f9a9ba;
+  --dish-italiana: #9ccb7c;
+  --dish-carnes: #94303f;
+  --dish-outro: #b7a4ea;
+  --dish-vazio: #ece5de;
 }
 
 /* Tema escuro: o script no index.html define data-theme antes da primeira pintura */
@@ -52,7 +52,6 @@
   --line: #2a231e;
   --text-soft: #d2c9c2;
   --control-off: #5e544d;
-  --dashed-surface: #1d1814;
   --primary: #e04a30;
   --primary-foreground: #ffffff;
   --primary-soft-foreground: #fff1ec;
@@ -60,23 +59,24 @@
   --secondary-foreground: #16120f;
   --kids: #5ec38f;
   --kids-soft: #173326;
-  --kids-surface: #12201a;
   --kids-label: #92bba2;
-  --kids-border: #2f4a3b;
   --notice: #3a2e10;
   --notice-foreground: #f3d68a;
-  --star: #f0b429;
+  --star: #f5b82e;
+  --star-ink: #2b1b00;
   --star-text: #f0b429;
   --star-off: #7d736b;
   --shadow-color: rgb(0 0 0 / 0.6);
   --ring: #e04a30;
-  --tint-0: #3a2f22;
-  --tint-1: #3b2824;
-  --tint-2: #33291f;
-  --tint-3: #3c3020;
-  --tint-4: #23322d;
-  --tint-5: #393220;
-  --tint-6: #2f2a38;
+  /* Fundo dos pratos ilustrados, um por categoria (src/components/dish.tsx) */
+  --dish-regional: #a9531f;
+  --dish-lanches: #a67a14;
+  --dish-pizza: #17605c;
+  --dish-japonesa: #94495c;
+  --dish-italiana: #517a3c;
+  --dish-carnes: #6b2230;
+  --dish-outro: #5d4c92;
+  --dish-vazio: #2a231e;
 }
 
 @theme inline {
@@ -93,19 +93,17 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-kids: var(--kids);
   --color-kids-soft: var(--kids-soft);
-  --color-kids-surface: var(--kids-surface);
   --color-kids-label: var(--kids-label);
-  --color-kids-border: var(--kids-border);
   --color-line: var(--line);
   --color-text-soft: var(--text-soft);
   --color-control-off: var(--control-off);
-  --color-dashed-surface: var(--dashed-surface);
   --color-primary-soft-foreground: var(--primary-soft-foreground);
   --color-notice: var(--notice);
   --color-notice-foreground: var(--notice-foreground);
   --color-star-text: var(--star-text);
   --color-star-off: var(--star-off);
   --color-star: var(--star);
+  --color-star-ink: var(--star-ink);
   --color-ring: var(--ring);
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 2px);
@@ -176,6 +174,11 @@ html.ios-bottom-gap {
   --animate-hero: hero 700ms var(--ease-out-quint) both;
   --animate-toast: toast 2600ms var(--ease-out-quint) both;
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --animate-bob: bob 7s ease-in-out infinite;
+  --animate-sway: sway 9s ease-in-out infinite;
+  --animate-sheet: sheet 560ms var(--ease-out-quint) both;
+  --animate-wiggle: wiggle 620ms ease-in-out both;
+  --animate-grow-x: grow-x 700ms var(--ease-out-quint) both;
 
   @keyframes page-forward {
     from { opacity: 0; transform: translateX(28px); }
@@ -206,6 +209,26 @@ html.ios-bottom-gap {
     12%, 82% { opacity: 1; transform: translate(-50%, 0); }
     100% { opacity: 0; transform: translate(-50%, 8px); }
   }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-7px) rotate(4deg); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: translateX(0) rotate(5deg); }
+    50% { transform: translateX(-5px) rotate(-5deg); }
+  }
+  @keyframes sheet {
+    from { transform: translateY(44px); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0) scale(1); }
+    25% { transform: rotate(-9deg) scale(1.08); }
+    55% { transform: rotate(7deg) scale(1.1); }
+    80% { transform: rotate(-3deg) scale(1.03); }
+  }
+  @keyframes grow-x {
+    from { transform: scaleX(0); }
+  }
   @keyframes shimmer {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.45; }
@@ -215,6 +238,18 @@ html.ios-bottom-gap {
 /* Itens de lista entram em cascata: defina --i no style */
 @utility stagger {
   animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+}
+
+/* Blocos que abrem e fecham empurrando o resto com suavidade: o filho direto precisa de overflow-hidden */
+@utility collapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 420ms var(--ease-out-quint), opacity 260ms ease, visibility 420ms;
+  &[data-closed='true'] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 /* Quem pediu menos movimento no sistema não vê animações */

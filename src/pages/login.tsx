@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import { Dish } from '@/components/dish'
 import { BackButton, Screen, TopBar } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -47,9 +48,19 @@ export default function Login() {
     <Screen>
       <TopBar title="Entrar para editar" back={<BackButton to="/" />} />
 
+      {/* Mesa posta: três pratos em volta de quem chega */}
+      <div aria-hidden="true" className="px-5 pt-3">
+        <div className="relative h-46 overflow-hidden rounded-[28px] bg-primary">
+          <span className="absolute -top-28 left-1/2 size-80 -translate-x-1/2 rounded-full bg-white/10" />
+          <Dish category="Italiana" className="animate-bob absolute top-4 left-1/2 -ml-19 size-38" />
+          <Dish category="Lanches" className="animate-sway absolute -bottom-12 -left-8 size-36 [animation-delay:-3s]" />
+          <Dish category="Japonesa" className="animate-sway absolute -right-9 -bottom-9 size-36 [animation-delay:-5s]" />
+        </div>
+      </div>
+
       {step === 'email' ? (
-        <form onSubmit={sendCode} className="flex flex-col gap-4 px-5 pt-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">
+        <form key="email" onSubmit={sendCode} className="animate-rise flex flex-col gap-4 px-5 pt-6">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             Vamos mandar um código para o seu e-mail. Só contas autorizadas conseguem editar.
           </p>
           <Label>
@@ -61,8 +72,8 @@ export default function Login() {
           </Button>
         </form>
       ) : (
-        <form onSubmit={verify} className="flex flex-col gap-4 px-5 pt-4">
-          <p className="text-sm leading-relaxed text-muted-foreground">
+        <form key="code" onSubmit={verify} className="animate-rise flex flex-col gap-4 px-5 pt-6">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
             Digite o código que chegou em <strong className="text-foreground">{email}</strong>.
           </p>
           <Label>
@@ -74,7 +85,7 @@ export default function Login() {
               pattern="[0-9]*"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              className="tracking-[0.3em]"
+              className="h-16 text-center text-[28px] font-extrabold tracking-[0.3em] tabular-nums"
             />
           </Label>
           <Button type="submit" size="lg" disabled={busy || code.length < 6}>
@@ -87,7 +98,7 @@ export default function Login() {
       )}
 
       {error && (
-        <p role="alert" className="px-5 pt-4 text-sm font-semibold text-primary">
+        <p role="alert" className="animate-rise mx-5 mt-4 rounded-lg bg-primary/10 p-3.5 text-sm font-semibold text-primary">
           {error}
         </p>
       )}

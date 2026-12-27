@@ -7,7 +7,7 @@ export function Chip({
   tone = 'dark',
   className,
   ...props
-}: ComponentProps<'button'> & { active: boolean; tone?: 'dark' | 'primary' }) {
+}: ComponentProps<'button'> & { active: boolean; tone?: 'dark' | 'primary' | 'kids' }) {
   return (
     <button
       type="button"
@@ -20,6 +20,8 @@ export function Chip({
             : 'border-[1.5px] border-input bg-background font-semibold text-foreground'),
         tone === 'primary' &&
           (active ? 'bg-primary font-extrabold text-primary-foreground' : 'bg-muted font-semibold text-foreground'),
+        tone === 'kids' &&
+          (active ? 'bg-kids font-extrabold text-background' : 'bg-background font-semibold text-foreground'),
         className,
       )}
       {...props}
